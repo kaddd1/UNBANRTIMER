@@ -1,4 +1,4 @@
-export function pluralizeRussian(
+﻿export function pluralizeRussian(
   value: number,
   forms: readonly [string, string, string],
 ): string {

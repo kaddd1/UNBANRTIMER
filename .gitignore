@@ -26,9 +26,3 @@ dist-ssr
 # Build metadata and local test output
 *.tsbuildinfo
 coverage/
-
-# Deployment and local environment
-.vercel
-.env
-.env.*
-!.env.example

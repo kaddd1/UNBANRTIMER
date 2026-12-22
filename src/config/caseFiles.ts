@@ -1,4 +1,4 @@
-﻿export interface CaseFile {
+export interface CaseFile {
   id: string
   charge: string
   status: string

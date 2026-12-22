@@ -1,0 +1,273 @@
+.stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 32px clamp(40px, 7vw, 112px);
+  align-items: end;
+}
+
+.stats__summary {
+  display: grid;
+  gap: 18px;
+}
+
+.stats__percent {
+  font-size: clamp(72px, 10vw, 152px);
+  font-weight: 650;
+  line-height: 0.85;
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: rgb(255 70 85 / 0.14);
+}
+
+.meter__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--signal);
+  transform: scaleX(var(--value));
+  transform-origin: left;
+  transition: transform 1.2s var(--ease-out);
+}
+
+.stats__range {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--text-faint);
+  letter-spacing: 0.08em;
+}
+
+.stats__figures {
+  border-top: 1px solid var(--line-strong);
+}
+
+.stats__figure {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.stats__figure dd {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.stats__value {
+  font-size: clamp(32px, 3.4vw, 44px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats__unit {
+  min-width: 5ch;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.tally {
+  margin-top: clamp(40px, 5vw, 64px);
+  padding: clamp(20px, 2.6vw, 32px);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.tally__caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: 28px;
+}
+
+.tally__readout {
+  color: var(--text);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tally__groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 55px);
+  justify-content: space-between;
+  gap: 22px 10px;
+  view-timeline-name: --tally;
+}
+
+.tally__group {
+  position: relative;
+  display: flex;
+  height: 52px;
+}
+
+.tally__mark {
+  position: relative;
+  width: 11px;
+  height: 100%;
+  cursor: crosshair;
+}
+
+/* The bar, plus a red fill that grows from the bottom through the current day. */
+.tally__mark::before,
+.tally__mark::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 3px;
+  border-radius: 2px;
+  transition: background 0.2s ease, opacity 0.2s ease;
+}
+
+.tally__mark::before {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.tally__mark::after {
+  background: var(--signal);
+  transform: scaleY(var(--fill));
+  transform-origin: bottom;
+  opacity: 0;
+}
+
+.tally__mark:nth-child(1) { rotate: -2deg; }
+.tally__mark:nth-child(2) { rotate: 1.5deg; }
+.tally__mark:nth-child(3) { rotate: -1deg; }
+.tally__mark:nth-child(4) { rotate: 2.5deg; }
+
+.tally__mark[data-state='served']::before {
+  background: rgb(237 236 232 / 0.78);
+}
+
+.tally__mark[data-state='current']::after {
+  opacity: 1;
+}
+
+.tally__mark[data-state='current']::before {
+  background: rgb(255 70 85 / 0.22);
+}
+
+.tally__mark[data-hovered]::before {
+  background: rgb(255 255 255 / 0.4);
+}
+
+.tally__mark[data-state='served'][data-hovered]::before {
+  background: #fff;
+}
+
+/* Every fifth day strikes through the four before it. Its hit area stays in its own column. */
+.tally__mark--strike {
+  position: static;
+}
+
+.tally__mark--strike::before,
+.tally__mark--strike::after {
+  top: 50%;
+  bottom: auto;
+  left: -6px;
+  width: calc(100% + 4px);
+  height: 3px;
+  transform-origin: left center;
+  rotate: -42deg;
+  translate: 0 18px;
+}
+
+.tally__mark--strike::after {
+  transform: scaleX(var(--fill));
+}
+
+.tally__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 28px;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+
+.tally__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tally__legend li::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+}
+
+.tally__legend [data-state='served']::before { background: rgb(237 236 232 / 0.78); }
+.tally__legend [data-state='current']::before { background: var(--signal); }
+.tally__legend [data-state='ahead']::before { background: rgb(255 255 255 / 0.16); }
+
+@media (max-width: 860px) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .tally__groups {
+    grid-template-columns: repeat(auto-fill, 45px);
+    gap: 18px 8px;
+  }
+
+  .tally__group {
+    height: 44px;
+  }
+
+  .tally__mark {
+    width: 9px;
+  }
+
+  .tally__mark::before,
+  .tally__mark::after {
+    left: 3px;
+  }
+
+  .tally__mark--strike::before,
+  .tally__mark--strike::after {
+    left: -5px;
+    translate: 0 15px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .tally__group {
+      animation: tally-draw linear both;
+      animation-timeline: --tally;
+      animation-range: entry calc(10% + var(--group) * 2.5%) entry calc(40% + var(--group) * 2.5%);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meter__fill,
+  .tally__mark::before,
+  .tally__mark::after {
+    transition: none;
+  }
+}
+
+@keyframes tally-draw {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2);
+    transform-origin: bottom;
+  }
+}

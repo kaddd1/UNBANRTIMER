@@ -1,0 +1,26 @@
+.site-footer {
+  margin-top: var(--section-gap);
+  border-top: 1px solid var(--line);
+}
+
+.site-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-block: 28px;
+  letter-spacing: 0.06em;
+}
+
+.site-footer__muted {
+  color: var(--text-faint);
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+.site-footer__case {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}

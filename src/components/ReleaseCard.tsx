@@ -1,24 +1,33 @@
-import { memo, useEffect, useEffectEvent, useRef, useState } from 'react'
-import './ReleaseDetails.css'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { profile } from '../config/countdown'
+import { formatZonedMoment } from '../lib/zonedTime'
+import './ReleaseCard.css'
 
-interface ReleaseDetailsProps {
-  endsAt: string
+interface ReleaseCardProps {
+  releaseAt: number
   timeZone: string
+  city: string
 }
 
 type CardState = 'front' | 'offer' | 'processing' | 'denied' | 'closing' | 'returning'
 
-export const ReleaseDetails = memo(function ReleaseDetails({ endsAt, timeZone }: ReleaseDetailsProps) {
+/** Must match --release-turn-duration in ReleaseCard.css. */
+const TURN_MS = 1100
+const REVIEW_MS = 850
+const VERDICT_MS = 2500
+
+export function ReleaseCard({ releaseAt, timeZone, city }: ReleaseCardProps) {
   const [state, setState] = useState<CardState>('front')
   const stateRef = useRef<CardState>('front')
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const focusTarget = useRef<'submit' | 'front' | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const frontButton = useRef<HTMLButtonElement>(null)
   const submitButton = useRef<HTMLButtonElement>(null)
   const backFace = useRef<HTMLDivElement>(null)
   const flipped = state === 'offer' || state === 'processing' || state === 'denied'
-
-  const focusTarget = useRef<'submit' | 'front' | null>(null)
+  const release = formatZonedMoment(releaseAt, timeZone)
+  const petition = `Ходатайство № ${profile.caseNumber}`
 
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
@@ -51,10 +60,14 @@ export const ReleaseDetails = memo(function ReleaseDetails({ endsAt, timeZone }:
     setState(next)
   }
 
-  function openPetition(moveFocus = false) {
-    if (stateRef.current !== 'front' && stateRef.current !== 'closing') return
+  function clearTimers() {
     timers.current.forEach(clearTimeout)
     timers.current = []
+  }
+
+  function openPetition(moveFocus = false) {
+    if (stateRef.current !== 'front' && stateRef.current !== 'closing') return
+    clearTimers()
     // The front face is about to become inert; blur it now so that the resulting
     // focus loss is not mistaken for the user leaving the card.
     if (cardRef.current?.contains(document.activeElement)) (document.activeElement as HTMLElement).blur()
@@ -63,40 +76,25 @@ export const ReleaseDetails = memo(function ReleaseDetails({ endsAt, timeZone }:
   }
 
   function returnToDate() {
+    clearTimers()
     focusTarget.current = cardRef.current?.contains(document.activeElement) ? 'front' : null
     changeState(stateRef.current === 'offer' ? 'closing' : 'returning')
-    timers.current.push(setTimeout(() => changeState('front'), 1100))
+    timers.current.push(setTimeout(() => changeState('front'), TURN_MS))
   }
 
   function submitPetition() {
     if (stateRef.current !== 'offer') return
-    timers.current.forEach(clearTimeout)
-    timers.current = []
+    clearTimers()
     if (cardRef.current?.contains(document.activeElement)) backFace.current?.focus({ preventScroll: true })
     changeState('processing')
-    timers.current.push(setTimeout(() => changeState('denied'), 850))
-    timers.current.push(setTimeout(returnToDate, 3350))
+    timers.current.push(setTimeout(() => changeState('denied'), REVIEW_MS))
+    timers.current.push(setTimeout(returnToDate, REVIEW_MS + VERDICT_MS))
   }
-
-  const date = new Date(endsAt)
-  const dateLabel = new Intl.DateTimeFormat('ru-RU', {
-    day: '2-digit', month: 'long', year: 'numeric', timeZone,
-  }).formatToParts(date)
-    .filter((part) => part.type === 'day' || part.type === 'month' || part.type === 'year')
-    .map((part) => part.value)
-    .join(' ')
-    .toLocaleUpperCase('ru-RU')
-  const timeLabel = new Intl.DateTimeFormat('ru-RU', {
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone,
-  }).format(date)
-  const offset = new Intl.DateTimeFormat('ru-RU', {
-    timeZoneName: 'longOffset', timeZone,
-  }).formatToParts(date).find((part) => part.type === 'timeZoneName')?.value.replace('GMT', 'UTC')
 
   return (
     <div
       ref={cardRef}
-      className="release-details"
+      className="release-card"
       data-state={state}
       data-flipped={flipped}
       role="group"
@@ -118,63 +116,62 @@ export const ReleaseDetails = memo(function ReleaseDetails({ endsAt, timeZone }:
         }
       }}
     >
-      <div className="release-details__rotator">
-        <span className="release-details__edge release-details__edge--left" aria-hidden="true" />
-        <span className="release-details__edge release-details__edge--right" aria-hidden="true" />
-        <span className="release-details__edge release-details__edge--top" aria-hidden="true" />
-        <span className="release-details__edge release-details__edge--bottom" aria-hidden="true" />
-        <div className="release-details__face release-details__front" inert={flipped} aria-hidden={flipped}>
+      <div className="release-card__rotator">
+        <span className="release-card__edge release-card__edge--left" aria-hidden="true" />
+        <span className="release-card__edge release-card__edge--right" aria-hidden="true" />
+        <span className="release-card__edge release-card__edge--top" aria-hidden="true" />
+        <span className="release-card__edge release-card__edge--bottom" aria-hidden="true" />
+
+        <div className="release-card__face release-card__front" inert={flipped} aria-hidden={flipped}>
           <button
             ref={frontButton}
             type="button"
-            className="release-details__open"
-            aria-label={`Дата освобождения: ${dateLabel}, ${timeLabel}, ${offset}. Открыть прошение на УДО`}
+            className="release-card__open"
+            aria-label={`Дата освобождения: ${release.date}, ${release.time}, ${city}, ${release.offset}. Открыть прошение на УДО`}
             onClick={() => openPetition(true)}
           />
-          <div className="release-details__heading">
-            <span className="release-details__signal" aria-hidden="true" />
-            <p>ДАТА ОСВОБОЖДЕНИЯ</p>
-          </div>
-          <time className="release-details__date" dateTime={endsAt}>
-            <span>{dateLabel}</span>
-            <span className="release-details__clock">
-              <span className="release-details__slash" aria-hidden="true">/</span>
-              {timeLabel}
-            </span>
+          <p className="release-card__heading label">
+            <span className="signal-dot accent" aria-hidden="true" />
+            Дата освобождения
+          </p>
+          <time className="release-card__date" dateTime={new Date(releaseAt).toISOString()}>
+            <span>{release.date}</span>
+            <span className="release-card__time">{release.time}</span>
           </time>
-          <div className="release-details__timezone">
-            <span>{timeZone === 'Asia/Tashkent' ? 'Ташкент' : timeZone}</span>
-            <span className="release-details__offset">{offset}</span>
-          </div>
-
+          <p className="release-card__zone label">
+            <span>{city}</span>
+            <span className="release-card__offset">{release.offset}</span>
+          </p>
+          <span className="release-card__hint label" aria-hidden="true">Прошение на УДО →</span>
         </div>
+
         <div
           ref={backFace}
-          className="release-details__face release-details__back"
+          className="release-card__face release-card__back"
           inert={!flipped}
           aria-hidden={!flipped}
           tabIndex={-1}
           aria-label="Рассмотрение прошения на УДО"
         >
           {state === 'offer' || state === 'front' || state === 'closing' ? (
-            <div key="offer" className="release-details__screen release-details__offer">
-              <span className="release-details__case">ХОДАТАЙСТВО № 001</span>
-              <h2>ПРОСИТЬСЯ НА ВОЛЮ?</h2>
+            <div key="offer" className="release-card__screen">
+              <span className="label">{petition}</span>
+              <h2>Проситься на волю?</h2>
               <p>Подать прошение об условно-досрочном освобождении</p>
-              <button ref={submitButton} type="button" className="release-details__submit" onClick={submitPetition}>
-                ПОДАТЬ ПРОШЕНИЕ <span aria-hidden="true">→</span>
+              <button ref={submitButton} type="button" className="release-card__submit" onClick={submitPetition}>
+                Подать прошение <span aria-hidden="true">→</span>
               </button>
             </div>
           ) : state === 'processing' ? (
-            <div key="processing" className="release-details__screen release-details__processing">
-              <span className="release-details__case">ХОДАТАЙСТВО № 001 · НА РАССМОТРЕНИИ</span>
-              <h2>ПРОШЕНИЕ РАССМАТРИВАЕТСЯ...</h2>
-              <span className="release-details__progress" aria-hidden="true"><i /></span>
+            <div key="processing" className="release-card__screen">
+              <span className="label">{petition} · на рассмотрении</span>
+              <h2>Прошение рассматривается…</h2>
+              <span className="release-card__progress" aria-hidden="true"><i /></span>
             </div>
           ) : (
-            <div key="denial" className="release-details__screen release-details__denial">
-              <span className="release-details__case">ХОДАТАЙСТВО № 001 · РЕШЕНИЕ ВЫНЕСЕНО</span>
-              <h2>В УДО ОТКАЗАНО</h2>
+            <div key="denial" className="release-card__screen release-card__denial">
+              <span className="label">{petition} · решение вынесено</span>
+              <h2>В УДО отказано</h2>
               <p>Отбывайте срок полностью.</p>
             </div>
           )}
@@ -185,4 +182,4 @@ export const ReleaseDetails = memo(function ReleaseDetails({ endsAt, timeZone }:
       </span>
     </div>
   )
-})
+}
